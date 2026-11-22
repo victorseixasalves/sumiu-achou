@@ -125,6 +125,12 @@
         .hero-faixas .faixa:nth-child(even) .trilha { animation-direction: reverse; }
         .hero-faixas .trilha span { margin-right: .35em; }
         .hero-faixas .trilha i { display: inline-block; width: .28em; height: .28em; border-radius: 50%; background: rgba(255, 255, 255, .2); margin-right: .35em; }
+        /* Versão menor das faixas, para cards (ex.: banner do Fórum) */
+        .hero-faixas.compacto .giro { font-size: clamp(2.2rem, 4.4vw, 3.6rem); }
+        .hero-faixas.compacto .faixa:nth-child(odd)  { -webkit-text-stroke: 1.5px rgba(255, 255, 255, .13); }
+        .hero-faixas.compacto .faixa:nth-child(even) { color: rgba(255, 255, 255, .035); }
+        .hero-faixas.compacto .faixa i { opacity: .5; }
+
         /* A trilha tem 4 cópias da sequência e anda exatamente uma cópia (25%), então nunca fica vazio nem "pula" */
         @keyframes deslizar { from { transform: translateX(0); } to { transform: translateX(-25%); } }
 
