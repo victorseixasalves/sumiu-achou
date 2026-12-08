@@ -79,13 +79,13 @@ class HomeTest extends TestCase
         $this->get('/')->assertSee('Nenhum item cadastrado por enquanto.');
     }
 
-    public function test_visitante_ve_entrar_e_autenticado_ve_minha_area(): void
+    public function test_visitante_ve_entrar_e_autenticado_ve_o_menu_da_conta(): void
     {
-        $this->get('/')->assertSee('ENTRAR')->assertDontSee('MINHA ÁREA');
+        $this->get('/')->assertSee('ENTRAR')->assertDontSee('Minha área');
 
         $usuario = User::factory()->create(['tipo' => PerfilUsuario::Comum, 'ativo' => true]);
 
-        $this->actingAs($usuario)->get('/')->assertSee('MINHA ÁREA')->assertDontSee('ENTRAR');
+        $this->actingAs($usuario)->get('/')->assertSee('Minha área')->assertSee($usuario->name)->assertDontSee('ENTRAR');
     }
 
     public function test_exibe_perguntas_frequentes_e_a_janela_de_resposta(): void

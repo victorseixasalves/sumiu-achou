@@ -10,7 +10,7 @@ use Illuminate\Validation\Rule;
 class ProfileUpdateRequest extends FormRequest
 {
     /**
-     * Get the validation rules that apply to the request.
+     * Só nome, e-mail e telefone podem ser alterados aqui: o perfil (tipo) e o ativo nunca vêm do formulário.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
@@ -26,6 +26,14 @@ class ProfileUpdateRequest extends FormRequest
                 'max:255',
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
+            'telefone' => ['nullable', 'string', 'regex:/^[0-9()+\-\s]{8,20}$/'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'telefone.regex' => 'Informe um telefone válido, com DDD.',
         ];
     }
 }

@@ -1,5 +1,6 @@
-@props(['name', 'label', 'type' => 'text', 'icone' => 'usuario', 'ajuda' => null, 'valor' => null, 'opcional' => false])
+@props(['name', 'label', 'type' => 'text', 'icone' => 'usuario', 'ajuda' => null, 'valor' => null, 'opcional' => false, 'bag' => null, 'rotulo' => false])
 
+{{-- 'bag': nome do conjunto de erros (ex.: updatePassword). 'rotulo': mostra o rótulo acima do campo (útil em formulários com valores já preenchidos). --}}
 @php
     $icones = [
         'usuario'  => '<circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path>',
@@ -7,12 +8,12 @@
         'telefone' => '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"></path>',
         'cadeado'  => '<rect x="4" y="11" width="16" height="10" rx="2.5"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path>',
     ];
-    $erro = $errors->first($name);
+    $erro = $bag ? $errors->getBag($bag)->first($name) : $errors->first($name);
     $senha = $type === 'password';
 @endphp
 
 <div @if ($senha) x-data="{ ver: false }" @endif>
-    <label for="{{ $name }}" class="sr-only">{{ $label }}</label>
+    <label for="{{ $name }}" class="{{ $rotulo ? 'mb-1.5 block pl-4 text-xs font-extrabold text-[#29166F]/70' : 'sr-only' }}">{{ $label }}</label>
 
     <div class="group relative">
         <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#29166F]/45 transition duration-200 group-focus-within:scale-110 group-focus-within:text-[#7B69B8] {{ $erro ? '!text-red-500' : '' }}">
