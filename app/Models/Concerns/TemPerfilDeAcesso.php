@@ -7,11 +7,12 @@ use App\Models\Devolucao;
 use App\Models\Item;
 use App\Models\LogAuditoria;
 use App\Models\Noticia;
-use App\Models\ObjetoPerdido;
+use App\Models\Relato;
+use App\Models\Resposta;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Campos, casts, relacionamentos e perfis de acesso da entidade USER (MER v3).
+ * Campos, casts, relacionamentos e perfis de acesso da entidade USER (MER v4).
  * Usada pelo Model App\Models\User.
  */
 trait TemPerfilDeAcesso
@@ -74,10 +75,16 @@ trait TemPerfilDeAcesso
         return $this->hasMany(Devolucao::class, 'aprovador_id');
     }
 
-    /** "Registra": perdas registradas pelo usuário. */
-    public function objetosPerdidos(): HasMany
+    /** "Publica": relatos (Perdi ou Achei) publicados pelo usuário. */
+    public function relatos(): HasMany
     {
-        return $this->hasMany(ObjetoPerdido::class, 'usuario_id');
+        return $this->hasMany(Relato::class, 'usuario_id');
+    }
+
+    /** "Escreve": respostas escritas pelo usuário. */
+    public function respostas(): HasMany
+    {
+        return $this->hasMany(Resposta::class, 'usuario_id');
     }
 
     /** "Realiza": ações auditadas realizadas pelo usuário. */

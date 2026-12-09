@@ -5,6 +5,7 @@
     $tag = $perdi ? 'bg-[#7B69B8] text-white' : 'bg-[#00988D] text-white';
     $tem = ! empty($relato['url']);
     $tagHtml = $tem ? 'a' : 'div';
+    $respostas = (int) ($relato['respostas'] ?? 0);
 @endphp
 
 <{{ $tagHtml }} @if ($tem) href="{{ $relato['url'] }}" @endif
@@ -37,9 +38,15 @@
         @if ($relato['categoria'])
             <span class="rounded-full bg-[#EDE8FB] px-2.5 py-0.5 text-[11px] text-[#29166F]">{{ $relato['categoria'] }}</span>
         @endif
+        @if ($respostas > 0)
+            <span class="inline-flex items-center gap-1.5 text-[#29166F]">
+                <svg class="h-4 w-4 shrink-0 text-[#00988D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H6l-3 3V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8Z"></path></svg>
+                {{ $respostas }} {{ $respostas === 1 ? 'resposta' : 'respostas' }}
+            </span>
+        @endif
         @if ($tem)
             <span class="ml-auto inline-flex items-center gap-1 text-[#00988D]">
-                Ver item
+                Ver relato
                 <svg class="h-3.5 w-3.5 transition duration-200 group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
             </span>
         @endif

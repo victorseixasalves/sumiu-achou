@@ -5,12 +5,13 @@ namespace Tests\Feature;
 use App\Enums\PerfilUsuario;
 use App\Enums\StatusDevolucao;
 use App\Enums\StatusItem;
-use App\Enums\StatusObjetoPerdido;
+use App\Enums\StatusRelato;
+use App\Enums\TipoRelato;
 use App\Models\Categoria;
 use App\Models\Devolucao;
 use App\Models\Item;
 use App\Models\Local;
-use App\Models\ObjetoPerdido;
+use App\Models\Relato;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -57,16 +58,17 @@ class MinhaAreaTest extends TestCase
         ]);
     }
 
-    private function relatar(User $usuario, string $nome): ObjetoPerdido
+    private function relatar(User $usuario, string $nome, TipoRelato $tipo = TipoRelato::Perdi): Relato
     {
-        return ObjetoPerdido::create([
+        return Relato::create([
             'usuario_id' => $usuario->id,
+            'tipo' => $tipo,
             'nome' => $nome,
             'categoria_id' => Categoria::firstOrCreate(['nome' => 'Eletrônicos'])->id,
             'local_referencia' => 'perto da cantina',
             'descricao' => 'Perdi ontem à tarde.',
-            'data_perda' => now()->toDateString(),
-            'status' => StatusObjetoPerdido::Aberto,
+            'data_ocorrencia' => now()->toDateString(),
+            'status' => StatusRelato::Aberto,
         ]);
     }
 
@@ -181,6 +183,17 @@ class MinhaAreaTest extends TestCase
             ->assertSee('Aberto')
             ->assertDontSee('Calculadora científica')
             ->assertDontSee('Você ainda não publicou nenhum relato');
+    }
+
+    public function test_relato_de_achei_aparece_com_o_selo_certo(): void
+    {
+        $maria = $this->usuario();
+        $this->relatar($maria, 'Guarda-chuva preto', TipoRelato::Achei);
+
+        $this->actingAs($maria)
+            ->get(route('dashboard'))
+            ->assertSee('Guarda-chuva preto')
+            ->assertSee('>Achei</span>', false);
     }
 
     // --- Editar conta ---

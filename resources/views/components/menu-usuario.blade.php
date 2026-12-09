@@ -1,5 +1,5 @@
 {{--
-    Menu da conta no cabeçalho (desktop): ícone de pessoa + nome; ao clicar abre as opções.
+    Menu da conta no cabeçalho (desktop): botão verde com ícone de pessoa + "Conta"; ao clicar abre as opções.
     Uso: <x-menu-usuario /> (só dentro de @auth)
 --}}
 @php
@@ -27,13 +27,11 @@
 <div class="relative" x-data="{ menu: false }" @click.outside="menu = false" @keydown.escape.window="menu = false">
 
     <button type="button" @click="menu = !menu" :aria-expanded="menu" aria-haspopup="menu" aria-label="Menu da conta de {{ $usuario->name }}"
-            :class="menu ? 'border-white bg-white/10' : 'border-white/30'"
-            class="group inline-flex h-10 max-w-[260px] items-center gap-2.5 rounded-full border-2 pl-1 pr-3.5 text-white transition duration-300 hover:border-white hover:bg-white/10 active:scale-95">
-        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#00988D] transition duration-300 group-hover:scale-105">
-            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>
-        </span>
-        <span class="min-w-0 truncate text-[13px] font-bold">{{ $usuario->name }}</span>
-        <svg class="h-3.5 w-3.5 shrink-0 transition duration-300" :class="menu ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+            :class="menu ? 'translate-y-0.5 bg-[#00A99D] shadow-[0_1px_0_#006F67]' : 'shadow-[0_3px_0_#006F67] hover:-translate-y-0.5 hover:shadow-[0_5px_0_#006F67]'"
+            class="group inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#00988D] px-5 text-[12px] font-bold uppercase tracking-[0.06em] text-white transition duration-200 hover:bg-[#00A99D] active:translate-y-0.5 active:shadow-[0_1px_0_#006F67]">
+        <svg class="h-4 w-4 transition duration-300 group-hover:scale-110" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>
+        Conta
+        <svg class="h-3.5 w-3.5 transition duration-300" :class="menu ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
     </button>
 
     <div x-show="menu" x-cloak role="menu"

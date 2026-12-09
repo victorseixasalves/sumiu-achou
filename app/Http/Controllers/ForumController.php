@@ -2,31 +2,28 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\StatusItem;
-use App\Enums\StatusObjetoPerdido;
-use App\Models\Item;
-use App\Models\ObjetoPerdido;
+use App\Enums\StatusRelato;
+use App\Enums\TipoRelato;
+use App\Models\Relato;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Collection;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class ForumController extends Controller
 {
     private const POR_PAGINA = 9;
 
-    /** Limite de cada fonte antes de juntar e paginar (suficiente para o piloto). */
-    private const LIMITE_POR_FONTE = 200;
-
     /**
-     * Fórum: mural público com os relatos da comunidade.
+     * Fórum: mural público com os relatos escritos pela comunidade.
      *
-     *  - "Achei": itens achados e entregues à DDI (tabela itens, só disponíveis/reservados);
-     *  - "Perdi": objetos que alguém reportou como perdidos (tabela objetos_perdidos, só abertos, RF18).
+     *  - "Perdi": a pessoa perdeu algo e está procurando;
+     *  - "Achei": a pessoa encontrou algo e deixou na DDI.
      *
+     * Os relatos não têm vínculo com os itens cadastrados pela DDI (que ficam em "Todos os itens").
      * Nenhum dado pessoal aparece no mural (RN04): não mostramos quem escreveu o relato.
      */
     public function index(Request $request): View
@@ -41,97 +38,52 @@ class ForumController extends Controller
         $tipo = $validos['tipo'] ?? 'todos';
         $palavras = preg_split('/\s+/', $termo, -1, PREG_SPLIT_NO_EMPTY) ?: [];
 
-        $achei = $this->consultaAchei($palavras);
-        $perdi = $this->consultaPerdi($palavras);
+        $base = $this->consulta($palavras);
 
         // Contagens para os chips (respeitam a busca, mas não o tipo escolhido).
         $contagens = [
-            'achei' => (clone $achei)->count(),
-            'perdi' => (clone $perdi)->count(),
+            'achei' => (clone $base)->where('tipo', TipoRelato::Achei->value)->count(),
+            'perdi' => (clone $base)->where('tipo', TipoRelato::Perdi->value)->count(),
         ];
         $contagens['todos'] = $contagens['achei'] + $contagens['perdi'];
 
-        $relatos = new Collection();
+        $consulta = clone $base;
 
-        if ($tipo !== 'perdi') {
-            $relatos = $relatos->concat(
-                $achei->latest()->limit(self::LIMITE_POR_FONTE)->get()->map(fn (Item $item) => [
-                    'tipo' => 'achei',
-                    'titulo' => $item->nome,
-                    'texto' => $item->descricao ?: 'Item entregue na DDI.',
-                    'local' => $item->local?->nome,
-                    'categoria' => $item->categoria?->nome,
-                    'quando' => $this->tempo($item->created_at),
-                    'momento' => $item->created_at,
-                    'url' => route('itens.show', $item),
-                ])
-            );
+        if ($tipo !== 'todos') {
+            $consulta->where('tipo', $tipo);
         }
 
-        if ($tipo !== 'achei') {
-            $relatos = $relatos->concat(
-                $perdi->latest()->limit(self::LIMITE_POR_FONTE)->get()->map(fn (ObjetoPerdido $objeto) => [
-                    'tipo' => 'perdi',
-                    'titulo' => $objeto->nome,
-                    'texto' => $objeto->descricao,
-                    'local' => $objeto->local_referencia ?: $objeto->local?->nome,
-                    'categoria' => $objeto->categoria?->nome,
-                    'quando' => $this->tempo($objeto->created_at),
-                    'momento' => $objeto->created_at,
-                    // A página do relato de perda chega com o cadastro de objetos perdidos (RF18).
-                    'url' => \Illuminate\Support\Facades\Route::has('objetos-perdidos.show')
-                        ? route('objetos-perdidos.show', $objeto)
-                        : null,
-                ])
-            );
-        }
-
-        $relatos = $relatos
-            ->map(fn (array $r) => $r + ['texto' => Str::limit(trim((string) $r['texto']), 130)])
-            ->sortByDesc('momento')
-            ->values();
-
-        $pagina = LengthAwarePaginator::resolveCurrentPage();
-        $paginador = (new LengthAwarePaginator(
-            $relatos->forPage($pagina, self::POR_PAGINA)->values(),
-            $relatos->count(),
-            self::POR_PAGINA,
-            $pagina,
-            ['path' => route('forum.index')]
-        ))->withQueryString();
+        $relatos = $consulta
+            ->withCount('respostas')
+            ->latest()
+            ->latest('id')
+            ->paginate(self::POR_PAGINA)
+            ->withQueryString()
+            ->through(fn (Relato $relato) => [
+                'tipo' => $relato->tipo->value,
+                'titulo' => $relato->nome,
+                'texto' => Str::limit(trim((string) $relato->descricao), 130),
+                'local' => $relato->local_referencia ?: $relato->local?->nome,
+                'categoria' => $relato->categoria?->nome,
+                'quando' => $this->tempo($relato->created_at),
+                'respostas' => $relato->respostas_count,
+                // A página do relato chega na etapa seguinte (rota relatos.show).
+                'url' => Route::has('relatos.show') ? route('relatos.show', $relato) : null,
+            ]);
 
         return view('forum.index', [
-            'relatos' => $paginador,
+            'relatos' => $relatos,
             'termo' => $termo,
             'tipo' => $tipo,
             'contagens' => $contagens,
         ]);
     }
 
-    private function consultaAchei(array $palavras)
+    private function consulta(array $palavras): Builder
     {
-        $consulta = Item::query()
+        $consulta = Relato::query()
             ->with(['categoria', 'local'])
-            ->whereIn('status', [StatusItem::Disponivel->value, StatusItem::Reservado->value]);
-
-        foreach ($palavras as $palavra) {
-            $like = '%'.$palavra.'%';
-            $consulta->where(function ($busca) use ($like) {
-                $busca->where('nome', 'like', $like)
-                    ->orWhere('descricao', 'like', $like)
-                    ->orWhereHas('categoria', fn ($c) => $c->where('nome', 'like', $like))
-                    ->orWhereHas('local', fn ($l) => $l->where('nome', 'like', $like));
-            });
-        }
-
-        return $consulta;
-    }
-
-    private function consultaPerdi(array $palavras)
-    {
-        $consulta = ObjetoPerdido::query()
-            ->with(['categoria', 'local'])
-            ->where('status', StatusObjetoPerdido::Aberto->value);
+            ->where('status', StatusRelato::Aberto->value);
 
         foreach ($palavras as $palavra) {
             $like = '%'.$palavra.'%';

@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\StatusItem;
 use App\Models\Devolucao;
-use App\Models\ObjetoPerdido;
+use App\Models\Relato;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
@@ -44,19 +44,18 @@ class MinhaAreaController extends Controller
                 ];
             });
 
-        // Na Etapa B (relatos) só esta consulta muda: objetosPerdidos() passa a ser relatos().
-        $relatos = $usuario->objetosPerdidos()
+        $relatos = $usuario->relatos()
             ->with(['categoria', 'local'])
             ->latest()
             ->get()
-            ->map(fn (ObjetoPerdido $relato) => [
-                'tipo' => 'perdi',
+            ->map(fn (Relato $relato) => [
+                'tipo' => $relato->tipo->value,
                 'status' => $relato->status,
                 'titulo' => $relato->nome,
                 'texto' => Str::limit(trim((string) $relato->descricao), 120),
                 'local' => $relato->local_referencia ?: $relato->local?->nome,
                 'categoria' => $relato->categoria?->nome,
-                'data' => $relato->data_perda,
+                'data' => $relato->data_ocorrencia,
                 'url' => Route::has('relatos.show') ? route('relatos.show', $relato) : null,
             ]);
 

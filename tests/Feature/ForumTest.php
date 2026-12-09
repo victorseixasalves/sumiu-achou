@@ -3,11 +3,13 @@
 namespace Tests\Feature;
 
 use App\Enums\StatusItem;
-use App\Enums\StatusObjetoPerdido;
+use App\Enums\StatusRelato;
+use App\Enums\TipoRelato;
 use App\Models\Categoria;
 use App\Models\Item;
 use App\Models\Local;
-use App\Models\ObjetoPerdido;
+use App\Models\Relato;
+use App\Models\Resposta;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -21,44 +23,45 @@ class ForumTest extends TestCase
         return User::firstOrCreate(['email' => 'ddi@teste.local'], ['name' => 'Servidor', 'password' => 'password']);
     }
 
-    private function achei(string $nome, StatusItem $status = StatusItem::Disponivel, string $descricao = 'Encontrado no corredor.'): Item
-    {
-        return Item::create([
-            'nome' => $nome,
-            'categoria_id' => Categoria::firstOrCreate(['nome' => 'Chaves'])->id,
-            'local_id' => Local::firstOrCreate(['nome' => 'Bloco B'])->id,
-            'data_achado' => now()->toDateString(),
-            'data_entrega' => now()->toDateString(),
-            'descricao' => $descricao,
-            'status' => $status,
-            'usuario_cadastro_id' => $this->usuario()->id,
-        ]);
-    }
-
-    private function perdi(string $nome, StatusObjetoPerdido $status = StatusObjetoPerdido::Aberto): ObjetoPerdido
-    {
-        return ObjetoPerdido::create([
-            'usuario_id' => $this->usuario()->id,
+    private function relato(
+        string $nome,
+        TipoRelato $tipo = TipoRelato::Perdi,
+        StatusRelato $status = StatusRelato::Aberto,
+        ?User $autor = null,
+        string $descricao = 'Perdi ontem à tarde.',
+    ): Relato {
+        return Relato::create([
+            'usuario_id' => ($autor ?? $this->usuario())->id,
+            'tipo' => $tipo,
             'nome' => $nome,
             'categoria_id' => Categoria::firstOrCreate(['nome' => 'Eletrônicos'])->id,
             'local_referencia' => 'perto da cantina',
-            'descricao' => 'Perdi ontem à tarde.',
-            'data_perda' => now()->toDateString(),
+            'descricao' => $descricao,
+            'data_ocorrencia' => now()->toDateString(),
             'status' => $status,
+        ]);
+    }
+
+    private function responder(Relato $relato, string $texto = 'Vi algo parecido ontem.', ?User $autor = null): Resposta
+    {
+        return Resposta::create([
+            'relato_id' => $relato->id,
+            'usuario_id' => ($autor ?? $this->usuario())->id,
+            'texto' => $texto,
         ]);
     }
 
     public function test_forum_e_publico_e_mostra_banner_e_relatos(): void
     {
-        $this->achei('Chave com chaveiro azul');
-        $this->perdi('Fone de ouvido branco');
+        $this->relato('Fone de ouvido branco', TipoRelato::Perdi);
+        $this->relato('Chave com chaveiro azul', TipoRelato::Achei);
 
         $this->get(route('forum.index'))
             ->assertOk()
             ->assertSee('Achou ou perdeu algum item?')
             ->assertSee('Conta pra gente!')
-            ->assertSee('Chave com chaveiro azul')
             ->assertSee('Fone de ouvido branco')
+            ->assertSee('Chave com chaveiro azul')
             ->assertSee('Perdi')
             ->assertSee('Achei');
     }
@@ -81,8 +84,8 @@ class ForumTest extends TestCase
 
     public function test_filtra_por_tipo(): void
     {
-        $this->achei('Chave com chaveiro azul');
-        $this->perdi('Fone de ouvido branco');
+        $this->relato('Chave com chaveiro azul', TipoRelato::Achei);
+        $this->relato('Fone de ouvido branco', TipoRelato::Perdi);
 
         $this->get(route('forum.index', ['tipo' => 'perdi']))
             ->assertSee('Fone de ouvido branco')
@@ -95,36 +98,47 @@ class ForumTest extends TestCase
 
     public function test_busca_por_palavra(): void
     {
-        $this->achei('Chave com chaveiro azul');
-        $this->perdi('Calculadora cientifica');
+        $this->relato('Chave com chaveiro azul', TipoRelato::Achei);
+        $this->relato('Calculadora cientifica', TipoRelato::Perdi);
 
         $this->get(route('forum.index', ['q' => 'calculadora']))
             ->assertSee('Calculadora cientifica')
             ->assertDontSee('Chave com chaveiro azul');
     }
 
-    public function test_nao_mostra_itens_devolvidos_nem_perdas_resolvidas(): void
+    public function test_nao_mostra_relatos_resolvidos_nem_cancelados(): void
     {
-        $this->achei('Item devolvido', StatusItem::Devolvido);
-        $this->perdi('Perda resolvida', StatusObjetoPerdido::Resolvido);
+        $this->relato('Perda resolvida', TipoRelato::Perdi, StatusRelato::Resolvido);
+        $this->relato('Achado cancelado', TipoRelato::Achei, StatusRelato::Cancelado);
 
         $this->get(route('forum.index'))
-            ->assertDontSee('Item devolvido')
             ->assertDontSee('Perda resolvida')
+            ->assertDontSee('Achado cancelado')
+            ->assertSee('Nenhum relato por aqui');
+    }
+
+    public function test_itens_cadastrados_pela_ddi_nao_aparecem_no_forum(): void
+    {
+        Item::create([
+            'nome' => 'Carteira cadastrada pela DDI',
+            'categoria_id' => Categoria::firstOrCreate(['nome' => 'Documentos'])->id,
+            'local_id' => Local::firstOrCreate(['nome' => 'CCET'])->id,
+            'data_achado' => now()->toDateString(),
+            'data_entrega' => now()->toDateString(),
+            'status' => StatusItem::Disponivel,
+            'usuario_cadastro_id' => $this->usuario()->id,
+        ]);
+
+        $this->get(route('forum.index'))
+            ->assertDontSee('Carteira cadastrada pela DDI')
             ->assertSee('Nenhum relato por aqui');
     }
 
     public function test_nao_expoe_dados_pessoais_de_quem_relatou(): void
     {
         $dono = User::factory()->create(['name' => 'Fulana Secreta', 'email' => 'fulana@teste.local']);
-        ObjetoPerdido::create([
-            'usuario_id' => $dono->id,
-            'nome' => 'Garrafa térmica',
-            'categoria_id' => Categoria::firstOrCreate(['nome' => 'Outros'])->id,
-            'descricao' => 'Garrafa preta.',
-            'data_perda' => now()->toDateString(),
-            'status' => StatusObjetoPerdido::Aberto,
-        ]);
+        $relato = $this->relato('Garrafa térmica', TipoRelato::Perdi, autor: $dono);
+        $this->responder($relato, 'Acho que vi essa garrafa.', $dono);
 
         $this->get(route('forum.index'))
             ->assertSee('Garrafa térmica')
@@ -132,11 +146,36 @@ class ForumTest extends TestCase
             ->assertDontSee('fulana@teste.local');
     }
 
-    public function test_card_de_achei_aponta_para_o_detalhe_do_item(): void
+    public function test_mostra_a_quantidade_de_respostas_do_relato(): void
     {
-        $item = $this->achei('Chave com chaveiro azul');
+        $um = $this->relato('Relato com uma resposta');
+        $dois = $this->relato('Relato com duas respostas');
+        $this->responder($um);
+        $this->responder($dois);
+        $this->responder($dois, 'Outra pista.');
 
-        $this->get(route('forum.index'))->assertSee(route('itens.show', $item), false);
+        $this->get(route('forum.index'))
+            ->assertSee('1 resposta')
+            ->assertSee('2 respostas');
+    }
+
+    public function test_resposta_oculta_nao_conta(): void
+    {
+        $relato = $this->relato('Relato com resposta oculta');
+        $this->responder($relato)->delete();
+
+        $this->get(route('forum.index'))
+            ->assertSee('Relato com resposta oculta')
+            ->assertDontSee('1 resposta');
+    }
+
+    public function test_texto_do_relato_e_limitado_no_card(): void
+    {
+        $this->relato('Relato longo', descricao: str_repeat('palavra ', 60));
+
+        $html = $this->get(route('forum.index'))->getContent();
+
+        $this->assertStringNotContainsString(str_repeat('palavra ', 30), $html);
     }
 
     public function test_cabecalho_aponta_para_o_forum(): void

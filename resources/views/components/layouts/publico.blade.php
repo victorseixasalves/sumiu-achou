@@ -264,10 +264,7 @@
             {{-- Botões (telas médias e grandes) --}}
             <div class="hidden items-center gap-3 md:flex">
                 @auth
-                    <a href="{{ route('dashboard') }}" class="group inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#00988D] px-5 text-[12px] font-bold uppercase tracking-[0.06em] text-white shadow-[0_3px_0_#006F67] transition duration-200 hover:-translate-y-0.5 hover:bg-[#00A99D] hover:shadow-[0_5px_0_#006F67] active:translate-y-0.5 active:shadow-[0_1px_0_#006F67]">
-                        <svg class="h-4 w-4 transition duration-300 group-hover:scale-110" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>
-                        MINHA ÁREA
-                    </a>
+                    <x-menu-usuario />
                 @else
                     <a href="{{ route('login') }}" class="group inline-flex h-10 items-center justify-center gap-2 rounded-full border-2 border-white/30 px-5 text-[12px] font-bold uppercase tracking-[0.06em] text-white transition duration-300 hover:border-white hover:bg-white/10 active:scale-95">
                         <svg class="h-4 w-4 transition duration-300 group-hover:scale-110" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>
@@ -307,10 +304,7 @@
 
                 <div class="mt-2 grid gap-2 sm:grid-cols-2">
                     @auth
-                        <a href="{{ route('dashboard') }}" class="group inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#00988D] px-5 text-[12px] font-bold uppercase tracking-[0.06em] text-white shadow-[0_3px_0_#006F67] transition duration-200 hover:-translate-y-0.5 hover:bg-[#00A99D] hover:shadow-[0_5px_0_#006F67] active:translate-y-0.5 active:shadow-[0_1px_0_#006F67] h-12 w-full sm:col-span-2">
-                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>
-                            MINHA ÁREA
-                        </a>
+                        <x-menu-usuario-movel />
                     @else
                         <a href="{{ route('login') }}" class="group inline-flex h-10 items-center justify-center gap-2 rounded-full border-2 border-white/30 px-5 text-[12px] font-bold uppercase tracking-[0.06em] text-white transition duration-300 hover:border-white hover:bg-white/10 active:scale-95 h-12 w-full">
                             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>

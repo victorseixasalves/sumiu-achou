@@ -16,8 +16,8 @@ class Categoria extends Model
         return $this->hasMany(Item::class, 'categoria_id');
     }
 
-    public function objetosPerdidos(): HasMany
+    public function relatos(): HasMany
     {
-        return $this->hasMany(ObjetoPerdido::class, 'categoria_id');
+        return $this->hasMany(Relato::class, 'categoria_id');
     }
 }

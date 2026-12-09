@@ -16,8 +16,8 @@ class Local extends Model
         return $this->hasMany(Item::class, 'local_id');
     }
 
-    public function objetosPerdidos(): HasMany
+    public function relatos(): HasMany
     {
-        return $this->hasMany(ObjetoPerdido::class, 'local_id');
+        return $this->hasMany(Relato::class, 'local_id');
     }
 }
