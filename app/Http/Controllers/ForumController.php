@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\StatusRelato;
 use App\Enums\TipoRelato;
 use App\Models\Relato;
-use Carbon\CarbonInterface;
+use App\Support\TempoRelativo;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -65,10 +65,9 @@ class ForumController extends Controller
                 'texto' => Str::limit(trim((string) $relato->descricao), 130),
                 'local' => $relato->local_referencia ?: $relato->local?->nome,
                 'categoria' => $relato->categoria?->nome,
-                'quando' => $this->tempo($relato->created_at),
+                'quando' => TempoRelativo::de($relato->created_at),
                 'respostas' => $relato->respostas_count,
-                // A página do relato chega na etapa seguinte (rota relatos.show).
-                'url' => Route::has('relatos.show') ? route('relatos.show', $relato) : null,
+                                'url' => Route::has('relatos.show') ? route('relatos.show', $relato) : null,
             ]);
 
         return view('forum.index', [
@@ -97,23 +96,5 @@ class ForumController extends Controller
         }
 
         return $consulta;
-    }
-
-    /** "agora", "há 2 h", "há 1 dia", "há 3 dias"... */
-    private function tempo(?CarbonInterface $momento): string
-    {
-        if (! $momento) {
-            return '';
-        }
-
-        $minutos = (int) abs($momento->diffInMinutes(now()));
-
-        return match (true) {
-            $minutos < 1 => 'agora',
-            $minutos < 60 => 'há '.$minutos.' min',
-            $minutos < 1440 => 'há '.intdiv($minutos, 60).' h',
-            $minutos < 43200 => ($d = intdiv($minutos, 1440)) === 1 ? 'há 1 dia' : 'há '.$d.' dias',
-            default => ($m = intdiv($minutos, 43200)) === 1 ? 'há 1 mês' : 'há '.$m.' meses',
-        };
     }
 }

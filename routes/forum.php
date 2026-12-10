@@ -10,3 +10,6 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('/forum', [ForumController::class, 'index'])->name('forum.index');
+
+// Relatos (criar, ver, responder e atualizar a situação): arquivo próprio.
+require __DIR__.'/relatos.php';

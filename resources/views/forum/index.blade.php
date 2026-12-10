@@ -1,6 +1,6 @@
 @php
     $rotas = \Illuminate\Support\Facades\Route::class;
-    $linkNovo = $rotas::has('objetos-perdidos.create') ? route('objetos-perdidos.create') : null;
+    $linkNovo = $rotas::has('relatos.create') ? route('relatos.create') : null;
 
     // Palavras que deslizam no fundo do banner
     $palavrasBanner = ['Perdi', 'Achei', 'Contou', 'Ajudou'];
@@ -136,9 +136,11 @@
                         </span>
                         Novo relato
                     </a>
-                    <p x-show="aviso" x-cloak x-transition class="mt-3 rounded-2xl border-2 border-[#B6A9F0] bg-[#EDE8FB] px-4 py-3 text-center text-xs font-semibold" role="status">
-                        O cadastro de novos relatos será liberado em breve.
-                    </p>
+                    @unless ($linkNovo)
+                        <p x-show="aviso" x-cloak x-transition class="mt-3 rounded-2xl border-2 border-[#B6A9F0] bg-[#EDE8FB] px-4 py-3 text-center text-xs font-semibold" role="status">
+                            O cadastro de novos relatos será liberado em breve.
+                        </p>
+                    @endunless
                 @else
                     <a href="{{ route('login') }}"
                        class="group flex h-14 w-full items-center justify-center gap-3 rounded-full bg-[#00988D] text-base font-extrabold text-white shadow-[0_5px_0_#006F67] transition duration-200 hover:-translate-y-0.5 hover:bg-[#00A99D] hover:shadow-[0_7px_0_#006F67] active:translate-y-1 active:shadow-[0_1px_0_#006F67]">
